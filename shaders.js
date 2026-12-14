@@ -25,9 +25,11 @@ float obstacle(vec3 p){
  float sdf=(textureLod(obstacles,st,0.).r*255.-64.)/64.;
  return sdf+.15*length(q-c);
 }
-const vec3 sun=normalize(vec3(.119,.265,-1.));
-const vec3 X=normalize(vec3(1.,0.,.119)),Y=cross(X,sun);
-const vec3 amber=vec3(1.,.427,.161);
+// The same low sun illuminates the three-bounce probe field offline.
+const vec3 sun=normalize(vec3(.039,.145,-1.));
+const vec3 sunshine=vec3(8.7,5.08,2.52);
+const vec3 X=normalize(vec3(1.,0.,.039)),Y=cross(X,sun);
+const vec3 amber=vec3(1.,.493,.214);
 const float pi=3.14159265;
 float sat(float v){return clamp(v,0.,1.);}
 float luminance(vec3 c){return dot(c,vec3(.23,.66,.11));}
@@ -99,7 +101,11 @@ vec3 skyColor(vec3 ray){
  vec3 horizon=mix(vec3(.36,.265,.194),vec3(.103,.187,.246),smoothstep(.0,.58,mu));
  vec3 base=mix(horizon,vec3(.082,.097,.123)*(.47+billow),storm);
  base+=vec3(.96,.462,.197)*(.26+.97*rim)*pow(sunward,5.6);
- base+=amber*(.97*pow(sunward,32.)+2.21*pow(sunward,135.)+16.*pow(sunward,1230.));
+ base+=amber*(.59*pow(sunward,32.)+1.14*pow(sunward,135.)+4.4*pow(sunward,780.));
+ // Resolve the small solar disc independently from the cloud silver lining.
+ // Use the display pixel's angular width to keep it round at low resolution.
+ float aa=max(.00065,screenTexel.y*scale.y);
+ base+=vec3(38.,32.,21.)*(1.-smoothstep(.0078-aa,.0078+aa,length(ray-sun)));
  return base;
 }
 // The first 161 slices hold the street probes. The last 81 hold the
@@ -300,7 +306,7 @@ void main(){
  }
  vec3 n=normalize(N)*(dot(N,eye-p)>=0.?1.:-1.);
  float l=sunAt(p+.028*n);
- vec3 light=skyBounce(p+n*.196)*(.72+.46*n.y)+scannerBounce(p,n)+vec3(6.7,3.54,1.66)*(l*sat(dot(n,sun)));
+ vec3 light=skyBounce(p+n*.196)*(.72+.46*n.y)+scannerBounce(p,n)+.8*sunshine*(l*sat(dot(n,sun)));
  light+=vec3(4.,8.,12.)*beam(p,n);
  result=vec4(pigment*pigment*light,d);
 }`;
@@ -350,7 +356,7 @@ void main(){
  bool metal=id==3||shipMetal||id==7;
  bool shaped=id==26||id==27;
  bool flora=id>=32&&id<48;
- bool glass=id==8||id==31;
+ bool glass=id==6||id==8||id==31;
  float chipped=id==31?brokenEdge():0.;
  bool cap=id==16||id==17;
  bool paper=id>=48;
@@ -498,11 +504,23 @@ void main(){
      vec3 cracks=layer(detailMap,plane/.87+.31,vec2(0));
      float crack=smoothstep(.15,.55,luminance(cracks));
      float silt=smoothstep(.44,.67,weather+.23*(luminance(aged)-.43));
-     rough=.16+.21*weather;
-     fresnel=.092;
-     albedo*=.52+.44*luminance(rust);
-     albedo=mix(albedo,vec3(.205,.168,.135),silt*.31)+crack*vec3(.24,.283,.27);
-     height=.00071*luminance(rust)+.0012*crack;
+     if(id==6){
+       // Smoked safety glass. Dirt sits on the laminate, and the exposed
+       // fracture edges scatter much more light than the rest of the pane.
+       float edge=smoothstep(.72,.99,crack);
+       float grime=silt*(.26+.56*aged.g);
+       rough=.168+.29*grime+.074*edge;
+       fresnel=.041;
+       albedo=mix(albedo*.44,vec3(.132,.093,.062),grime*.36);
+       albedo+=vec3(.073,.092,.084)*edge;
+       height=.00024*luminance(rust)+.00055*edge;
+     }else{
+       rough=.16+.21*weather;
+       fresnel=.092;
+       albedo*=.52+.44*luminance(rust);
+       albedo=mix(albedo,vec3(.205,.168,.135),silt*.31)+crack*vec3(.24,.283,.27);
+       height=.00071*luminance(rust)+.0012*crack;
+     }
    }else if(id==7){
      vec3 metalPaint=mix(albedo*stain,aged*aged*.76,oxidation);
      vec3 lichen=layer(detailMap,plane/.77+.56,vec2(0,1));
@@ -593,11 +611,11 @@ void main(){
      }
      float incidence=sat(dot(n,-rel/d));
      float glow=(.06+.94*smoothstep(-.19,.25,-rel.y))*(.32+.68*lCos);
-     ambient+=vec3(5.4,2.57,.96)*(incidence*vis*glow+.041*cavity)* 
+     ambient+=vec3(5.4,2.57,.96)*(incidence*vis*glow+.041*cavity)*
        (1.-smoothstep(20.,35.,r2))/(.31+r2);
    }
  }
- vec3 direct=vec3(8.4,4.51,2.02)*visibility;
+ vec3 direct=sunshine*visibility;
  vec3 halfVector=normalize(view+sun);
  float nh=sat(dot(n,halfVector)),vh=sat(dot(view,halfVector));
  float k=pow(rough+1.,2.)*.125;
@@ -614,11 +632,11 @@ void main(){
  }
  if(glass||shipMetal||id==7){
     vec3 ray=reflect(-view,n);
-    float amount=glass?.73:id==7?.08*(1.-rough):.35;
+    float amount=id==6?.235:glass?.73:id==7?.08*(1.-rough):.35;
     float streetGap=smoothstep(.0,.28,ray.y-.69*abs(ray.x)+.11*broad);
     vec3 reflection=mix(ambient*.41,min(skyColor(ray),vec3(2.4)),streetGap);
     hdr+=reflection*amount*(.15+.85*pow(1.-nv,3.));
-    if(glass)hdr+=vec3(.043,.061,.079)*smoothstep(.03,.24,ray.y)*(.63+.37*weather);
+    if(glass&&id!=6)hdr+=vec3(.043,.061,.079)*smoothstep(.03,.24,ray.y)*(.63+.37*weather);
     if(id==31){
       float dirt=texture(cloud,p*1.83).r;
       float cracks=layer(detailMap,plane/.65,vec2(0)).r;
@@ -667,7 +685,7 @@ void main(){
    result=vec4(sqrt(radiance/(radiance+.71)),dist);
    return;
  }
- if(s.a==0.)radiance=skyColor(ray)+amber*(1.-smoothstep(.021,.027,length(ray-sun)))*6.;
+ if(s.a==0.)radiance=skyColor(ray);
  float ao=0.;
  vec3 bloom=vec3(0.);
  vec2 px=1./vec2(textureSize(scene,0));

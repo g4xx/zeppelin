@@ -375,7 +375,7 @@ function makeBatches(data,visibility){
 function curvedNormals(data){
   const count=data.length/stride;
   const limit=new Float32Array(64).fill(2);
-  for(const [id,dot] of [[5,.74],[7,.79],[9,.71],[13,.57],[16,.56],[17,.29],[21,.73],[26,.34],[27,.39],[30,.52]])limit[id]=dot;
+  for(const [id,dot] of [[5,.74],[6,.82],[7,.79],[9,.71],[13,.57],[16,.56],[17,.29],[21,.73],[26,.34],[27,.39],[30,.52]])limit[id]=dot;
   const mask=count<100000?65535:524287;
   const heads=new Int32Array(mask+1).fill(-1),next=new Int32Array(count);
   const angle=new Uint8Array(count);

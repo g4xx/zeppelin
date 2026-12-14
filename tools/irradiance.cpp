@@ -25,7 +25,7 @@ struct Vec {
     Vec cross(Vec b)const{return {y*b.z-z*b.y,z*b.x-x*b.z,x*b.y-y*b.x};}
     Vec normal()const{return *this*(1.f/sqrtf(max(1.e-25f,dot(*this))));}
 };
-const Vec sun=Vec{.119f,.265f,-1}.normal();
+const Vec sun=Vec{.039f,.145f,-1}.normal();
 const Vec inverseSun={1/sun.x,1/sun.y,1/sun.z};
 struct Face { Vec p,u,v,n,k,c; };
 struct Bounds {
@@ -139,6 +139,7 @@ void load(const char *file,Vec move){
         if(id==2)k={.101f,.092f,.075f};
         if(id==0||id==10)k=k*.77f;
         if(id==3||id==5||id==8)k=k*.56f;
+        if(id==6)k=k*.32f;
         k={min(k.x,.84f),min(k.y,.84f),min(k.z,.84f)};
         if(id==7||id>=48)k=k*.58f;
         faces.push_back({v->p+move,u,w,v->n,k,v->p+move+(u+w)*(1.f/3)});
@@ -155,13 +156,13 @@ Vec sky(Vec d){
     // Circumsolar sky excludes the direct solar disc (sampled separately).
     if(d.y<-.01f)return Vec{.069f,.061f,.054f};
     const float h=max(0.f,d.y),cs=max(0.f,d.dot(sun));
-    return Vec{.325f,.451f,.56f}*(.52f+.76f*h)
-        +Vec{1.f,.55f,.29f}*(.15f*(1-h)+1.21f*powf(cs,14));
+    return Vec{.416f,.573f,.737f}*(.52f+.76f*h)
+        +Vec{1.f,.597f,.31f}*(.127f*(1-h)+1.16f*powf(cs,14));
 }
 Vec sunshine(Vec p,Vec n){
     float mu=n.dot(sun),distance=236;
     if(mu<=0||trace<true>(p,sun,inverseSun,distance)>=0)return {};
-    return Vec{8.4f,4.51f,2.02f}*mu;
+    return Vec{8.7f,5.08f,2.52f}*mu;
 }
 // First and second hits inside the public rooms can also see a pendant.
 Vec pendant(Vec p,Vec n){

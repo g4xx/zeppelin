@@ -7,23 +7,23 @@ function traffic(g) {
   const unit = a => a.map(v=>v/Math.hypot(...a));
   const limit = v => max(0,min(1,v));
   const rust=0x3824830, steel=0x3979184, alloy=0x358544d, iron=0x3302d2b;
-  const black=0x91f1e1a, rubber=0x9393631, glass=0x8384d51, vinyl=0x465594b;
+  const black=0x91f1e1a, rubber=0x9393631, glass=0x6253538, vinyl=0x465594b;
   const chrome=0x3c5b9a2, oxide=0x3452b20, lining=0x4484038;
   const bell=(a,b)=>exp(-(a*a+b*b));
-  const red=0x88f2417, amber=0x8c27026, lens=0x8b7bda8;
+  const red=0x6a22a19, amber=0x6bf6825, lens=0x678847b;
   const fleet = [
     // X, Z, yaw, shell, enamel, damage concentrated on left (-1) or right
-    [4.2,-1.85,.29,'wagon',0x568586,-1],
-    [4.65,-10.7,2.74,'van',0xd3c5a6,1],
-    [-4.6,-20.3,-.24,'hatch',0xc04629,1],
-    [4.3,-23.1,-.60,'rollover',0x93603d,-1],
-    [-5.4,-30.7,1.14,'saloon',0x9daca8,-1],
-    [4.8,-39,3.54,'hatch',0xb28b37,1],
-    [-4.65,-48,.11,'pickup',0x45736a,1],
-    [4.5,-55.6,1.54,'saloon',0x5c6980,-1],
-    [-5.15,-65,-.45,'van',0x9a4933,1],
-    [-4.65,-76.3,2.52,'wagon',0x53624c,-1],
-    [4.65,-78,.33,'hatch',0xc0ad8e,-1]
+    [4.2,-1.85,.29,'wagon',0x657e7c,-1],
+    [4.65,-10.7,2.74,'van',0xc8c0ab,1],
+    [-4.6,-20.3,-.24,'hatch',0x993b2b,1],
+    [4.3,-23.1,-.60,'rollover',0x825d41,-1],
+    [-5.4,-30.7,1.14,'saloon',0x839398,-1],
+    [4.8,-39,3.54,'hatch',0xa87d45,1],
+    [-4.65,-48,.11,'pickup',0x556a60,1],
+    [4.5,-55.6,1.54,'saloon',0x4a586d,-1],
+    [-5.15,-65,-.45,'van',0x8c4c3e,1],
+    [-4.65,-76.3,2.52,'wagon',0x49564f,-1],
+    [4.65,-78,.33,'hatch',0xb0a994,-1]
   ];
   fleet.forEach(([X,Z,yaw,type,color,impact],id)=>{
     // Isolate damage and plant placement from the avenue's random stream.
@@ -33,22 +33,51 @@ function traffic(g) {
     const truck=flip||type==='pickup', hatch=type==='hatch', sedan=type==='saloon';
     const tall=van||truck, paint=0x7000000+color;
     const near=hero||id===1;
-    const sx=tall?1.09:hatch?.93:1, sy=tall?1.09:1, sz=tall?1.18:hatch?.84:1;
-    const roll=flip?PI+.085:0, anchor=flip?1.7:0;
-    const frontHit=[.55,.18,.72,.24,.31,.16,.59,.65,.42,.18,.65][id];
-    const rearHit=[.12,.47,.12,.19,.32,.66,.23,.06,.24,.51,.28][id];
-    const crush=[.37,.37,.45,.17,.58,.23,.24,.31,.5,.49,.35][id];
+
+    // Axle stations, front and rear overhangs, half track and loaded
+    // wheel radius in metres. Only the overhangs deform with an impact.
+    const [wheelbase,nose,tail,track,radius,sx,sy] = van ?
+      [3.26,.953,1.187,.85,.348,1.091,1.086] : truck ?
+      [3.18,.974,1.285,.84,.368,1.066,1.119] : hatch ?
+      [2.523,.848,.662,.724,.299,.934,1.017] : sedan ?
+      [2.792,.988,1.041,.779,.321,1.001,.985] :
+      [2.711,.965,1.099,.768,.318,.992,1.008];
+    const axle=1.44,sz=wheelbase/(2*axle);
+    const station=z=>z*sz+max(0,z-axle)*(nose/.84-sz)-max(0,-z-axle)*(tail/.84-sz);
+    const roll=flip?PI+.085:0, anchor=flip?1.736:0;
+    const frontHit=[.34,.235,.52,.28,.21,.122,.43,.439,.36,.19,.54][id];
+    const rearHit=[.104,.356,.16,.17,.24,.41,.19,.075,.29,.45,.22][id];
+    const crush=[.22,.313,.32,.172,.34,.184,.198,.283,.452,.362,.28][id];
+    const ramp=v=>limit(v)**2*(3-2*limit(v));
+    // A continuous loft from the tailgate to the radiator. Every skin,
+    // shut line and fastener follows the same crown, belt and corner radii.
+    function shape([x,y,z]){
+      const shoulder=ramp((y-.24)/.62),side=limit(abs(x)/.91);
+      const front=limit((z-.62)/1.57),rear=limit((-z-.68)/1.54);
+      const end=front+rear,cap=ramp((abs(z)-1.48)/.764);
+      const coaming=ramp((y-.34)/.48)*ramp((1.66-y)/.74);
+      const drop=front*(.047+(hatch?.158:sedan?.151:tall?.048:.126)*front);
+      const rise=rear*(hatch?.091:truck?.016:sedan?.045:.036);
+      const corner=(z>0?1:-1)*cap;
+      const sweep=tall?.81:hatch?1.27:1;
+      const inset=(.026*end+.048*cap+.073*cap*side**10)*sweep;
+      return [x*(1-inset+.009*shoulder*(1-end)),
+        y+coaming*(rise-drop-.019*side**4)-.016*end*ramp(y/.24),
+        z-corner*(.104*side**2+.081*side**6)*sweep
+         +corner*(.034*shoulder-.071*ramp((.36-y)/.23))];
+    }
     function orient([x,y,z]) {
       const u=x*cos(roll)-y*sin(roll);
       return [u*cos(yaw)+z*sin(yaw),x*sin(roll)+y*cos(roll),z*cos(yaw)-u*sin(yaw)];
     }
     function world([x,y,z]) {
-      const [u,v,w]=orient([x*sx,y*sy,z*sz]);
+      const [u,v,w]=orient([x*sx,y*sy,station(z)]);
       return [X+u,anchor+v,Z+w];
     }
     // One continuous displacement field keeps trim, window seals and the
     // folded sheet metal together. Heavier damage at the point of impact.
-    function dent([x,y,z]) {
+    function dent(a) {
+      const [x,y,z]=shape(a);
       const strike=limit(.60+.5*x*impact);
       const front=limit((z-.98)/1.23)*frontHit;
       const back=limit((-z-1.08)/1.15)*rearHit;
@@ -56,7 +85,7 @@ function traffic(g) {
       const buckle=limit((y-.21)*2.1)*(.35+.65*strike);
       // A sharp oblique compression fold, then a wider dent set back
       // along the fender. The wheel centres stay near their rest height.
-      const diagonal=x*impact+.28*y-.51+.29*(2.18-abs(z))+.14*cos(id);
+      const diagonal=x*impact+.32*y-.66+.29*(2.18-abs(z))+.14*cos(id);
       const rib=exp(-abs(diagonal)*11);
       const crushLine=bell((diagonal-.19)*5,(y-.75)*2);
       const roof=limit((y-.85)/.61);
@@ -65,8 +94,8 @@ function traffic(g) {
       const bowing=limit((y-.35)*2)*bell((abs(z)-1.68)*6,(y-.78)*3.2);
       const deck=bend*(.14*crushLine-.16*abs(diagonal)+.31*bowing);
       return [x+impact*(bend*(.18*bowing+.053*rib-.08)-side*(hero?.04:.15)-cave*.32),
-        y + limit(y*2.5)*bend*(buckle*(.35*rib-.34*crushLine+.29*bowing)-.19)-cave
-          -.04*strike*limit(y*3)+roof*.023*sin(5*z+2*x),
+        y + limit(y*2.5)*bend*(buckle*(.21*rib-.22*crushLine+.19*bowing)-.14)-cave
+          -.025*strike*limit(y*3)+roof*.012*sin(5*z+2*x),
         z+(back-front)*(.17+.83*strike)-Math.sign(z)*deck*buckle+cave*.12];
     }
     const p = a => world(dent(a));
@@ -98,13 +127,14 @@ function traffic(g) {
       for(let [a,b,c,e] of [[0,1,3,2],[4,5,7,6],[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6]])quad(v[a],v[b],v[c],v[e],k);
     }
     // A chain of short boxes approximates the rotated footprint.
-    for(let i=-3;i<=3;i++){
-      const [x,,z]=world([0,flip?.75:0,i*.602]);
-      g.block(x,z,1.8*sx*abs(cos(yaw))+.65*sz*abs(sin(yaw)),1.8*sx*abs(sin(yaw))+.65*sz*abs(cos(yaw)));
+    for(let i=-4;i<=4;i++){
+      const [x,,z]=world([0,flip?.75:0,i*.493]);
+      const w=(abs(i)===4?1.57:1.795)*sx,d=.52*(abs(i)>2?max(nose,tail)/.84:sz);
+      g.block(x,z,w*abs(cos(yaw))+d*abs(sin(yaw)),w*abs(sin(yaw))+d*abs(cos(yaw)));
     }
     const sides=[-1,1];
-    const axle=1.44;
-    solid(0,.228,0,1.31,.14,4.14,iron);
+
+    solid(0,.228,0,1.31,.14,4.04,iron);
     solid(0,.342,0,1.72,.1,1.92,rubber);
     for(const s of sides) {
       solid(s*.52,.158,0,.115,.14,4.23,rust);
@@ -116,19 +146,26 @@ function traffic(g) {
     function wheel(s,end) {
       const stripped=(s===impact && end===(frontHit>rearHit?1:-1) && !hero);
       const broken=hero && s===-1 && end===1;
-      const turn=broken?.052:(end>0?.16*sin(id+2):.035);
-      const tilt=broken?-.64:stripped?-.32:.035;
-      const slices=hero?32:16;
-      const center=dent([s*.816,.278,end*axle]);
-      const rigid=([x,y,z])=>world([x+center[0]-s*.816,y,z+center[2]-end*axle]);
+      const turn=broken?.22:(end>0?.19*sin(id+2):.026);
+      const tilt=broken?-.36:stripped?-.32:.024;
+      const slices=hero?36:near?26:19;
+      const center=dent([s*track/sx,.278,end*axle]);
+      const rigid=([x,y,z])=>{
+        const [u,v,w]=orient([x+center[0]*sx,y,z+station(center[2])]);
+        return [X+u,anchor+v,Z+w];
+      };
       const tri=(a,b,c,k)=>g.tri(rigid(a),rigid(b),rigid(c),k);
       const quad=(a,b,c,d,k)=>g.quad(rigid(a),rigid(b),rigid(c),rigid(d),k);
       const tube=(a,b,r,k,n=4)=>g.rod(rigid(a),rigid(b),r,k,n);
+      const sag=broken?.061:stripped?.083:.022+.018*(.5+.5*sin(id*77+s*12+end*4));
+      const axleY=radius-sag;
       function at(u,y,z) {
         const a=u*cos(tilt)+y*sin(tilt), b=y*cos(tilt)-u*sin(tilt);
-        return [s*(.816+(broken?.142:0)+a*cos(turn)+z*sin(turn)),max(-.008,.278+b),end*axle+z*cos(turn)-a*sin(turn)];
+        const scale=radius/.345;
+        return [s*((broken?.052:0)+scale*(a*cos(turn)+z*sin(turn))),
+          max(-.008,axleY+b*scale),scale*(z*cos(turn)-a*sin(turn))];
       }
-      const ring=(i,u,r)=>at(u,cos(tau*i/slices)*r,sin(tau*i/slices)*r/sz);
+      const ring=(i,u,r)=>at(u,cos(tau*i/slices)*r,sin(tau*i/slices)*r);
       function lathe(profile) {
         for(let j=1;j<profile.length;j++){
           const [a,b]=profile[j-1], [c,d,k]=profile[j];
@@ -140,34 +177,71 @@ function traffic(g) {
         }
       }
       if(!stripped){
-        lathe([[-.103,.21],[-.124,.303,black],[-.085,.345,rubber],[.077,.345,black],
-          [.111,.31,rubber],[.126,.264,rubber],[.117,.218,black],[.122,.205,alloy],
-          [.103,.191,steel],[.045,.174,rust],[.044,0,iron]]);
-        for(let i=0;i<7;i++){
-          const spoke=(a,r)=>at(.104,cos((i+a)*tau/7)*r,sin((i+a)*tau/7)*r/sz);
-          quad(spoke(-.38,.064),spoke(.38,.064),spoke(.19,.194),spoke(-.09,.194),alloy);
-        }
-        if(hero){
-          // A worn rolled rim, valve stem, grease cap and corroded lug nuts.
-          lathe([[.114,.227],[.126,.225,rubber],[.135,.213,steel],[.13,.207,chrome],[.116,.201,alloy]]);
-          lathe([[.123,.042],[.149,.033,rust],[.153,0,steel]]);
-          tube(ring(7,.083,.176),ring(7,.152,.176),.006,black,5);
-          for(let i=0;i<7;i++){
-            const rib=(a,r,h)=>at(h,cos((i+a)*tau/7)*r,sin((i+a)*tau/7)*r/sz);
-            quad(rib(-.38,.064,.104),rib(-.27,.064,.13),rib(-.014,.194,.115),rib(-.09,.194,.104),steel);
-            quad(rib(-.27,.064,.13),rib(.31,.064,.118),rib(.19,.194,.106),rib(-.014,.194,.115),alloy);
+        // Rubber shoulders taper into a recessed rolled rim. A warped steel
+        // disc sits behind the perforated wheel, visible through the slots.
+        lathe([[-.091,.204],[-.11,.255,black],[-.104,.306,rubber],[-.08,.336,black],
+          [-.068,.344,black],[.071,.344,black],[.093,.335,black],[.106,.311,rubber],
+          [.111,.263,rubber],[.105,.223,black],[.11,.21,rubber],[.115,.205,alloy],
+          [.114,.198,steel],[.095,.19,alloy],[.027,.179,oxide],[.022,0,iron]]);
+        if(near||flip){
+          lathe([[.106,.301],[.113,.296,black],[.111,.29,rubber]]);
+          lathe([[.106,.246],[.115,.24,black],[.11,.237,rubber]]);
+          lathe([[.033,.143],[.051,.142,rust],[.052,.107,alloy],[.049,.101,oxide]]);
+          for(let i=0;i<slices;i++){
+            // Shallow, staggered ribs meet four longitudinal grooves.
+            for(const a of sides){
+              for(const offset of [0,.046]){
+                const o=i+.26*a+offset*6;
+                quad(ring(o,a*offset,.345),ring(o+.6,a*offset,.345),
+                  ring(o+.75,a*(.033+offset),.345),ring(o+.18,a*(.033+offset),.345),rubber);
+              }
+            }
           }
         }
-        if(hero||flip) for(let i=0;i<slices;i++){
-          for(let a of sides)quad(ring(i,.003,.348),ring(i+.42,.003,.348),ring(i+.88,a*.087,.347),ring(i+.55,a*.087,.347),rubber);
+        const spokes=van||truck?12:hatch?8:sedan?7:5;
+        const cast=van||truck||id===5;
+        const polar=(i,t,r,x)=>at(x,cos((i+t)*tau/spokes)*r,sin((i+t)*tau/spokes)*r);
+        if(cast){
+          // Pressed steel with an oval vent in each sector. The return
+          // at the vent reveals the thinner stamped wall of the wheel.
+          for(let i=0;i<spokes;i++){
+            const lower=(t,d,x)=>polar(i,t,.127+d,x);
+            const N=near?12:8;
+            for(let j=0;j<N;j++){
+              const edge=(k,inner,x)=>{
+                const a=tau*k/N;
+                return lower((inner?.292:.707)*cos(a),(inner?.024:.057)*sin(a),x);
+              };
+              quad(edge(j,true,.089),edge(j+1,true,.089),edge(j+1,false,.095),edge(j,false,.095),alloy);
+              if(near)quad(edge(j,true,.089),edge(j+1,true,.089),edge(j+1,true,.072),edge(j,true,.072),rust);
+            }
+          }
+        }else for(let i=0;i<spokes;i++){
+          // A shallow crowning and two recessed side walls on each spoke.
+          for(const d of sides){
+            const a=(t,r,x)=>polar(i,d*t+.017*r,r,x);
+            quad(a(0,.056,.112),a(.227,.061,.092),a(.085,.197,.096),a(0,.192,.112),alloy);
+            quad(a(.202,.068,.094),a(.178,.068,.045),a(.069,.193,.041),a(.085,.197,.096),iron);
+            if(near){
+              const lip=(k,r,x)=>a(k,r,x);
+              quad(lip(.156,.091,.099),lip(.128,.102,.101),lip(.067,.185,.103),lip(.083,.194,.099),steel);
+            }
+          }
+        }
+        if(near){
+          tube(ring(7,.083,.176),ring(7,.133,.176),.005,black,5);
+          for(let i=0;i<5;i++){
+            const j=i*slices/5;
+            tube(ring(j,.11,.047),ring(j,.125,.047),.012,iron,6);
+            tube(ring(j,.125,.047),ring(j,.128,.047),.009,rust,6);
+          }
         }
       } else {
         lathe([[0,.06],[.01,.176,iron],[.05,.176,rust],[.05,0,alloy]]);
         for(let i=0;i<5;i++) tube(ring(i*3,.06,.054),ring(i*3,.154,.054),.013,steel);
-        tube([s*.58,.2,end*axle-.14],at(.01,0,0),.037,rust);
+        tube([-s*.19,.2,-.14],at(.01,0,0),.037,rust);
       }
-      lathe([[.053,.073],[.123,.067,rust],[.132,0,alloy]]);
-      if(hero)for(let i=0;i<5;i++)tube(ring(i*slices/5,.128,.045),ring(i*slices/5,.145,.045),.012,iron,6);
+      lathe([[.053,.082],[.109,.068,alloy],[.115,.054,alloy],[.111,.026,oxide],[.112,0,steel]]);
     }
     for(const s of sides)for(const e of sides)wheel(s,e);
 
