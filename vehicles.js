@@ -247,23 +247,41 @@ function traffic(g) {
 
     // Doors hinge as complete assemblies, including the window surrounds.
     const hinge=1.006, join=truck||van?-.34:-.102;
-    const open=hero?-.99:id===4?.82:id===8?.77:id===9?-.63:0;
-    const belt=.898, top=van?2.12:truck?1.58:hatch?1.475:1.415;
-    const bow=van?.595:truck?.54:.38;
-    const aft=van?-2.11:truck?-.45:sedan?-1.045:hatch?-1.5:-1.735;
-    const base=van?-2.17:truck?-.53:sedan?-1.58:-2.11;
-    const roofWidth=van?.824:truck?.764:.722;
+    const open=hero?-.835:id===4?.82:id===8?.77:id===9?-.63:0;
+    const belt=.898, top=van?2.013:truck?1.546:hatch?1.378:sedan?1.336:1.381;
+    const bow=van?.552:truck?.382:hatch?.162:sedan?.151:.194;
+    const aft=van?-2.084:truck?-.45:sedan?-.718:hatch?-1.498:-1.748;
+    const base=van?-2.17:truck?-.53:sedan?-1.683:hatch?-2.128:-2.034;
+    const roofWidth=van?.787:truck?.725:hatch?.632:sedan?.637:.664;
     function door(a) {
       const [x,y,z]=a;
       const arm=x-Math.sign(open)*.868, reach=hinge-z;
       return [Math.sign(open)*.868+arm*cos(open)+reach*sin(open),
-        y-.14*reach*abs(open),hinge-reach*cos(open)+arm*sin(open)];
+        y-.102*reach*abs(open),hinge-reach*cos(open)+arm*sin(open)];
     }
     const identity=a=>a;
-    const width=(z,y)=>.837+.088*sin(limit((y-.185)/.735)*2.71)
-      -.085*limit((abs(z)-1.9)/.3)**2;
+    const width=(z,y)=>{
+      // Rolled rocker, lower swage, shallow hollow through the door
+      // and the return to the window. An arch rises out of each quarter.
+      const high=ramp((y-.776)/.131),low=ramp((y-.186)/.17);
+      const rib=bell((y-.745)*32,0)-.58*bell((y-.691)*19,0);
+      const haunch=bell((abs(z)-1.44)*2.1,(y-.612)*3.1);
+      const sill=bell((y-.351)*25,0);
+      return .842+.048*low+.021*haunch+.011*rib+.015*sill
+        +.019*bell((y-.759)*6,0)-.062*high-.024*ramp((abs(z)-1.84)/.46);
+    };
     const sidePoint=(s,y,z,d=0)=>[s*(width(z,y)+d),y,z];
-    const cabin=(s,t,z)=>[s*mix(width(z,belt),roofWidth,t),mix(belt,top,t),z];
+    const roofEnd=z=>limit((z-aft)/(bow-aft));
+    const gutter=z=>{
+      const v=roofEnd(z);
+      return [roofWidth+.037*sin(v*PI)-.042*v**4,
+        top+.039*sin(v*PI)-(van?.012:sedan?.077:.047)*(v*2-1)**2];
+    };
+    const cabin=(s,t,z,d=0)=>{
+      const [w,h]=gutter(z),edge=sin(t*PI);
+      return [s*(mix(width(z,belt),w,t)+.042*edge+d),
+        mix(belt,h,t)+.009*edge,z];
+    };
     // Each surviving pane is an annulus around one off-centre impact.
     // Neighbouring cracks share a propagating edge, leaving broad glazed
     // corners, long runs of bare rubber and tiny slivers still in the frame.
@@ -291,7 +309,7 @@ function traffic(g) {
         const spread=missing?.033:retained?1.52:1;
         const d=extent*spread*(.1+.71*corner+1.23*max(0,attack-.28));
         const disturbance=.22*(.5-rng())+.075*sin(9*q+slope);
-        const depth=missing?.008+.037*rng()**4:min(.91,max(.018,d+disturbance));
+        const depth=missing?.008+.037*rng()**4:min(.936,max(.018,d+disturbance));
         edge.push([e,v,depth]);
       }
       for(let i=0;i<count;i++) {
@@ -329,11 +347,12 @@ function traffic(g) {
           const z=v*end,round=limit((v-1.83)/.355);
           const outward=(y,h)=>sidePoint(s,y,z,h+hit*bell((v-1.825)*9,(y-.665)*7)*.135
               -hit*.183*bell((v-2.017)*15,(y-.577)*9)-.014*round);
-          const top=belt+.013*sin(PI*limit((v-1)/1.185));
-          const flare=(1-round)*(.021+.018*sin((low-.17)*5));
-          const row=[outward(low,flare*.64),outward(low+.018,flare),outward(low+.04,flare*.88),
-            outward(mix(low,top,.36),.015),outward(mix(low,top,.69),.009),
-            outward(mix(low,top,.90),.004),outward(top,0)];
+          const top=belt;
+          const flare=(1-round)*(.019+.023*sin((low-.17)*5));
+          const row=[outward(low,flare*.65),outward(low+.013,flare),
+            outward(low+.038,flare*.91),outward(low+.065,.011),
+            outward(mix(low,top,.57),.005),outward(mix(low,top,.78),.002),
+            outward(mix(low,top,.907),0),outward(top,0)];
           if(last){
             for(let j=1;j<row.length;j++){
               const shade=j===1?((v+end*4.9)%1>.56?oxide:rust):paint;
@@ -344,12 +363,16 @@ function traffic(g) {
             const returnLip=a=>[a[0]-s*.021,a[1]-.01,a[2]];
             quad(last[0],row[0],returnLip(row[0]),returnLip(last[0]),oxide);
             const ridge=a=>[a[0]-s*.047,a[1]-.042,a[2]];
-            quad(last[6],row[6],ridge(row[6]),ridge(last[6]),iron);
+            quad(last[7],row[7],ridge(row[7]),ridge(last[7]),iron);
           }
           last=row;
         }
       }
-      solid(s*.802,.199,0,.142,.125,2.09,alloy);
+      solid(s*.78,.209,0,.162,.113,2.034,alloy);
+      // The lower pressing returns into a rolled weather strip.
+      for(const [a,b,x,y,k] of [[.155,.182,-.056,.002,black],[.182,.232,.002,.025,paint],[.232,.244,.025,-.03,alloy]]){
+        panel(near?12:5,1,(u,v)=>sidePoint(s,mix(a,b,v),mix(-.998,.996,u),mix(x,y,v)),k);
+      }
       for(const front of [true,false]){
         const transform=front?swing:identity;
         const lo=front?join:-.997,hi=front?hinge:join;
@@ -361,8 +384,8 @@ function traffic(g) {
           const crown=.023*sin(PI*u)*sin(PI*v);
           return transform(sidePoint(s,y,z,d+crease+crown));
         };
-        const ys=near?[.243,.283,.308,.397,.426,.46,.507,.545,.573,.59,.614,.66,.696,.745,.815,.851,belt]:
-          [.243,.308,.426,.46,.57,.745,.815,belt];
+        const ys=near?[.243,.283,.308,.351,.386,.426,.46,.507,.545,.59,.614,.66,.695,.726,.745,.766,.815,.851,.878,belt]:
+          [.243,.308,.351,.426,.46,.57,.695,.745,.815,.862,belt];
         for(let i=1;i<ys.length;i++){
           const y0=ys[i-1],y1=ys[i];
           panel(near?13:5,1,(t,h)=>skin(mix(lo,hi,t),mix(y0,y1,h)),paint);
@@ -374,12 +397,16 @@ function traffic(g) {
             tube(skin(z,a,.007),skin(z,b,.007),.008,black,3);
           }
         }
-        for(const y of [.426,belt]){
-          for(let i=0;i<4;i++){
-            const at=j=>skin(mix(lo,hi,j/4),y,.006);
-            tube(at(i),at(i+1),y===belt?.018:.012,y===belt?black:alloy);
+        // A pressed recess with a clipped-on rubbing strip.
+        const badged=van||truck||id%3===0;
+        const moulding=(t,v,d)=>skin(mix(lo+.01,hi-.01,t),v+.012*(1-t),d);
+        if(badged){
+          for(const [a,b,x,y,k] of [[.418,.43,.005,.021,iron],[.43,.471,.021,.023,rubber],
+            [.471,.482,.023,.017,alloy],[.482,.487,.017,.007,black]]){
+            panel(near?12:5,1,(u,v)=>moulding(u,mix(a,b,v),mix(x,y,v)),k);
           }
         }
+        line(near?9:5,t=>skin(mix(lo,hi,t),belt,.005),.012,black);
         // The folded lower hem flakes away in overlapping islands.
         for(let i=0;i<11;i++){
           const start=mix(lo+.01,hi-.106,random()),rise=.02+.105*random()**3;
@@ -393,12 +420,16 @@ function traffic(g) {
           }
         }
         // Thin stamped body line below the sill of each window.
-        panel(8,1,(u,v)=>skin(mix(lo,hi,u),.823+.014*v,.005),alloy);
+        panel(8,1,(u,v)=>skin(mix(lo,hi,u),.795+.009*v,.006),paint);
         if(front||!truck){
-          const z=lo+.165;
-          const grip=(a,b)=>skin(z+.097*cos(a*tau)*b,.765+.034*sin(a*tau)*b,.013);
-          for(let j=0;j<10;j++)tri(grip(j/10,1),grip((j+1)/10,1),grip(0,0),iron);
-          line(6,t=>skin(z-.078+.155*t,.777,.013+.032*sin(PI*t)),.012,chrome,5);
+          const z=lo+.184;
+          const grip=(a,b)=>skin(z+.096*cos(a*tau)*b,.723+.034*sin(a*tau)*b,.007);
+          for(let j=0;j<12;j++)tri(grip(j/12,1),grip((j+1)/12,1),grip(0,0),iron);
+          const handle=(t,v)=>skin(z-.089+.178*t,.718+.026*v,
+            .018+.031*limit(sin(PI*t)*2.87)+.008*sin(v*PI));
+          panel(8,2,handle,tall?rubber:paint);
+          line(6,t=>handle(t,.52),.006,alloy);
+          tube(skin(z-.078,.735,.02),skin(z-.078,.735,.047),.013,steel,6);
         }
         if(transform===door){
           solid(s*.809,.567,(lo+hi)*.5,.1,.605,hi-lo-.037,vinyl,door);
@@ -407,46 +438,82 @@ function traffic(g) {
           quad(skin(lo,belt),skin(hi,belt),skin(hi,belt,-.131),skin(lo,belt,-.131),black);
         }
       }
-      // Front glazing, bent mirrors and rear side windows.
-      function windowBand(z0,z1,t0,t1,transform,extent) {
-        const pane=(u,v)=>transform(cabin(s,v,mix(mix(z0,t0,v),mix(z1,t1,v),u)));
-        // Rounded corners and secondary black weather seals. Frame and
-        // glazing use the same path through the buckled pillars.
-        const rim=(u,v)=>{
-          const a=u-.5,b=v-.5,q=max(0,(abs(a)-.412)/.088),r=max(0,(abs(b)-.37)/.13);
-          return pane(.5+a*(.952-.036*q*r),.5+b*(.91-.052*q*r));
-        };
-        for(const v of [0,1]){
-          line(near?7:3,u=>pane(u,v),v?.034:.02,v?paint:rubber,near?6:4);
-          line(near?5:3,u=>pane(v,u),.033,paint,near?6:4);
+      // Die-pressed window frames. The glazing follows an inset path with
+      // variable corner radii. Build the metal return, rubber and glass from
+      // that path so they stay together across the bent door and pillars.
+      function windowBand(z0,z1,t0,t1,transform,extent,kind) {
+        const front=kind===0,quarter=kind===2;
+        const length=(z1-z0+t1-t0)*.5;
+        const l=(quarter?.119:front?.048:.054)/length;
+        const r=(front?.038:.046)/length;
+        const pane=(u,v,d=0)=>transform(cabin(s,v,mix(mix(z0,t0,v),mix(z1,t1,v),u),d));
+        function rim(u,v,level=1,d=-.006) {
+          const ceiling=van?.647:.91;
+          const x=mix(l*level,1-r*level,u);
+          const y=mix((.043+.031*quarter*(1-u))*level,1-(1-ceiling)*level,v);
+          const radius=(quarter||sedan&&!front?.163:.096)*(front?1-.36*u:1-.51*u);
+          const i=limit(1-min(u,1-u)*length/radius);
+          const j=limit(1-min(v,1-v)*(top-belt)/radius);
+          const arc=.33*(i*j)**1.72*level;
+          return pane(x+Math.sign(.5-u)*arc*radius/length,
+             y+Math.sign(.5-v)*arc*radius/(top-belt),d);
+        }
+        const glassPoint=(u,v)=>rim(u,v);
+        const bands=near?[[0,.001],[.58,.008],[.68,.005],[.75,-.006],[.904,-.004],[1,-.006]]:
+                    [[0,.001],[.68,.006],[1,-.006]];
+        for(let edge=0;edge<4;edge++){
+          const [a,b]=edge===0?[0,-1]:edge===1?[1,-1]:edge===2?[-1,0]:[-1,1];
+          const div=near?9:5;
+          for(let j=1;j<bands.length;j++){
+            const [k,h]=bands[j-1],[m,n]=bands[j];
+            const frame=(u,t)=>{
+              const q=.5-.5*cos(u*PI);
+              return rim(a<0?q:a,b<0?q:b,mix(k,m,t),mix(h,n,t));
+            };
+            const blackPillar=edge<2&&!(quarter&&edge===0)&&!(front&&edge===1)&&!(sedan&&!front&&edge===0);
+            const tint=m>.69?(m>.88?black:rubber):blackPillar?iron:paint;
+            panel(div,1,frame,tint);
+          }
           if(near){
-            line(10,u=>rim(u,v),.011,rubber);
-            line(7,u=>rim(v,u),.012,black);
+            const edgeAt=t=>a<0?pane(t,b):pane(a,t);
+            line(7,edgeAt,.005,edge===2?steel:rubber,3);
           }
         }
-        fracture(near?rim:pane,extent,hero);
+        fracture(glassPoint,extent,hero);
       }
-      windowBand(join+.018,hinge,join+.035,bow,swing,.175);
-      const mirror=swing([s*1.061,.955,.826]);
-      tube(swing([s*.861,.91,.915]),mirror,.025,iron);
+      windowBand(join,hinge,join-.061,bow,swing,.175,0);
+      // The mirror stalk emerges from the triangular sail at the base
+      // of the A pillar. Form its casing from shrinking elliptical rings.
+      const sail=(t,d)=>swing(cabin(s,t,mix(hinge,bow,t),d));
+      tri(sail(.024,.01),sail(van?.217:.296,.012),
+          swing(cabin(s,.019,hinge-.248,.01)),iron);
+      const root=swing([s*.882,.951,.857]);
+      const stalk=swing([s*.987,.97,.798]);
+      tube(root,stalk,.036,iron,6);
       if(!hero||s<0) {
-        const node=(t,r,d)=>swing([s*(1.058+.112*r*cos(t*tau)),
-          .952+(.065+Number(van)*.055)*r*sin(t*tau),.819+d]);
-        for(let j=0;j<12;j++){
-          const a=j/12,b=a+1/12;
-          quad(node(a,1,0),node(b,1,0),node(b,.93,-.052),node(a,.93,-.052),iron);
-          tri(node(a,1,0),node(b,1,0),node(0,0,.063),paint);
-          tri(node(a,.93,-.051),node(b,.93,-.051),node(0,0,-.055),glass);
+        const node=(t,r,d)=>swing([s*(1.042+.106*r*cos(t*tau)),
+          .984+(.062+Number(van)*.055)*r*sin(t*tau),.804+d-.022*r*cos(t*tau)]);
+        const sections=[[0,.073],[.69,.052],[.93,.018],[1,-.022],[.938,-.042],[.799,-.036],[0,-.041]];
+        for(let i=1;i<sections.length;i++){
+          const [a,b]=sections[i-1],[c,d]=sections[i];
+          panel(12,1,(u,v)=>node(u,mix(a,c,v),mix(b,d,v)),i<=3?paint:i===6?glass:black);
         }
       }
-      line(near?8:3,t=>cabin(s,t,mix(hinge,bow,t)),.049,paint,6);
-      line(4,t=>cabin(s,t,join),.052,iron,5);
+      // The B pillar remains attached to the sill when the door opens.
+      panel(2,near?7:4,(u,t)=>cabin(s,t,join-.061*t-.078+.123*u,-.039),iron);
+      line(6,t=>cabin(s,t,join-.061*t,-.067),.046,black,5);
       if(!truck&&!van){
-        const seam=sedan?-1.50:-1.15;
-        windowBand(seam,join-.04,sedan?aft:-1.06,join-.04,identity,.27);
-        if(!sedan)windowBand(base+.06,seam-.045,aft+.046,-1.105,identity,.36);
+        const seam=sedan?base:-1.174;
+        const topSeam=sedan?aft:-1.218;
+        windowBand(seam,join,topSeam,join-.061,identity,.356,1);
+        if(!sedan)windowBand(base,seam,aft,topSeam,identity,.38,2);
       }
-      line(near?8:4,t=>cabin(s,t,mix(base,aft,t)),.064,paint,6);
+      const pillar=(t,d)=>cabin(s,t,mix(base,aft,t),d);
+      line(near?10:5,t=>pillar(t,-.024),.036,paint,6);
+      if(swing===door){
+        // Load-bearing A pillar with a doubled return at the door seal.
+        panel(3,9,(u,t)=>cabin(s,t,mix(hinge,bow,t)-.058*u,-.054*u),iron);
+      }
       if(van){
         const cargo=(u,v,d=0)=>{
           const a=cabin(s,v,mix(mix(base,aft,v),join,u));
@@ -468,25 +535,42 @@ function traffic(g) {
 
     // Ribbed load beds and cracked, dished roofs.
     const roof=(u,v)=>{
-      const x=u*2-1;
-      return [x*roofWidth,top+.062*(1-x*x)+.028*sin(v*PI),
-        mix(aft,bow,v)+.073*(1-x*x)*(v*2-1)];
+      const x=u*2-1,z=mix(aft,bow,v);
+      const [w,h]=gutter(z);
+      const round=1-x*x;
+      return [x*w,h+.042*round+.023*(1-x**8),
+        z+(van?.051:.105)*round*(v*2-1)];
     };
-    panel(near?20:12,near?23:14,roof,paint);
+    panel(near?22:14,near?23:14,roof,paint);
     for(const s of sides){
       const u=s>0?1:0;
-      for(let j=0;j<12;j++)tube(roof(u,j/12),roof(u,(j+1)/12),.026,alloy);
+      line(near?16:9,t=>roof(u,t),.014,paint,5);
+      line(near?16:9,t=>roof(.5+s*.447,t),.009,rubber,4);
       if(van||type==='wagon'){
-        const rail=v=>{let [x,y,z]=roof(.5+s*.42,v);return [x,y+.082,z]};
-        for(let j=0;j<=6;j++){
-          if(j)tube(rail(j/6),rail((j-1)/6),.022,iron,6);
-          if(j%3===0)tube(rail(j/6),roof(.5+s*.42,j/6),.028,alloy);
-        }
+        const rail=(v,h=1)=>{
+          let [x,y,z]=roof(.5+s*.397,.055+.858*v);
+          return [x,y+h*(.029+.049*ramp(min(v,1-v)*9.4)),z];
+        };
+        const N=near?18:10;
+        line(N,v=>rail(v),.018,alloy,6);
+        for(const a of [0,.49,.89])panel(3,1,(u,v)=>rail(a+.112*u,v),black);
       }
     }
-    const cowl=(t,end)=>[(t*2-1)*width(end>0?hinge:base,belt),belt+.048*sin(PI*t),end>0?hinge:base];
+    if(van)for(let i=-3;i<=3;i++)line(9,t=>roof(.5+.083*i,.087+t*.86),.011,paint);
+    const cowl=(t,end)=>{
+      const z=end>0?hinge:base;
+      return [(t*2-1)*width(z,belt),belt+.048*sin(PI*t),
+        z+(end>0?.113:-.064)*sin(PI*t)];
+    };
     for(const end of sides){
-      const pane=(u,v)=>lerp(cowl(u,end),roof(u,end>0?1:0),v);
+      const pane=(u,v)=>{
+        const a=lerp(cowl(u,end),roof(u,end>0?1:0),v);
+        const b=sin(PI*v);
+        a[0]+=(u*2-1)*.042*b;
+        a[1]+=.024*b;
+        a[2]+=end*(.028+.042*sin(PI*u))*b;
+        return a;
+      };
       if(van&&end===-1){
         // The hinges of one cargo door have sprung. Split its skin at the
         // window reveal instead of painting a dark patch over the panel.
@@ -536,8 +620,26 @@ function traffic(g) {
         solid(0,.54,-1.47,1.57,.225,1.24,vinyl);
         solid(.21,.88,-1.31,.83,.495,.77,0x4695038);
       }else{
-        fracture(pane,end<0?.34:.46,near);
-        line(12,t=>pane(t,0),.021,black,4);
+        const sticky=(u,v)=>{
+          const x=.5-abs(.5-u),y=.5-abs(.5-v);
+          const round=.5*limit(1-x/.066)**2*limit(1-y/.163)**2;
+          const m=van?.036:mix(.059,.046,v);
+          return pane(mix(m,1-m,u)+.075*round*Math.sign(.5-u),
+            mix(.084,.933,v)+.13*round*Math.sign(.5-v));
+        };
+        const edges=[(t)=>[0,t],(t)=>[1,t],(t)=>[t,0],(t)=>[t,1]];
+        for(const [j,edge] of edges.entries()){
+          const N=near?16:7;
+          const f=(t,h)=>lerp(pane(...edge(t)),sticky(...edge(t)),h);
+          panel(N,1,(t,h)=>f(t,.688*h),j<2?paint:j===2?black:paint);
+          panel(N,1,(t,h)=>f(t,.688+.312*h),iron);
+          if(near){
+            line(N,t=>f(t,.73),.008,black,4);
+            line(N,t=>f(t,.986),.005,rubber,3);
+          }
+        }
+        fracture(sticky,end<0?.462:.591,near);
+        line(12,t=>pane(t,0),.012,black,4);
         if(end===1){
           for(let i=0;i<2;i++){
             const left=pane(.08+i*.39,.115),right=pane(.42+i*.39,i?.18:.105);
@@ -546,14 +648,14 @@ function traffic(g) {
           }
         }
       }
-      for(let i=0;i<10;i++)tube(pane(i/10,1),pane((i+1)/10,1),.03,black);
+      line(12,t=>pane(t,1),.017,paint,5);
     }
     if(truck){
       solid(0,.348,-1.38,1.48,.064,1.62,alloy);
       for(let j=-5;j<=5;j++)solid(j*.112,.389,-1.39,.03,.021,1.56,rust);
       solid(0,.642,base,1.61,.074+.46,.064,paint);
     }else if(!van){
-      panel(10,3,(u,v)=>[(u*2-1)*width(mix(base,-2.185,v),belt),belt+.047*sin(u*PI),mix(base,-2.185,v)],paint);
+      panel(16,6,(u,v)=>lerp(cowl(u,-1),[(u*2-1)*width(-2.185,belt),belt+.047*sin(u*PI),-2.185],v),paint);
     }
 
     // Interior remains legible through open doors and missing panes.
