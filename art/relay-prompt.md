@@ -1,0 +1,12 @@
+# Relay texture atlas
+
+Built-in image generation produced `art/relay.png` with this prompt.
+
+```text
+Create a photorealistic 1:1 square PBR game texture atlas for an explorable ruined railway district. Four separate equally sized square scans, exactly two columns by two rows, every quadrant completely filled to all its edges, no margins or gutters. Four distinct weathered flat surface textures touching at one thin central cross seam. True orthographic, uniform bright diffuse scanning light, high detail documentary photography, muted colors, no shadows or perspective, camera exactly perpendicular. No UI, captions or surrounding frames.
+TOP LEFT quadrant is a macro scan of a full square of the dark olive-black control fascia of a weathered analog shortwave receiver from 1985. Close enough that there is no exterior of the radio visible. At the top thin off-white paint label "NORTH LINE", in the middle a wide illuminated amber analog linear tuner gauge with closely ruled tickmarks and frequencies 88 to 108 FM, thin vertical red needle near right, lower third one large knurled black circular tuning knob and two smaller black knobs with fine dial marks and tiny faded label lettering. Bezel screws, real mechanical details, scratches, dust and chipping.
+TOP RIGHT quadrant is the flat front surface texture of a battered industrial orange and rusted car battery pack. Almost all burnt orange metal, very dirty, recessed worn metal panel with dirty black-and-white warning stickers, an electrical power bolt symbol, miniature service labels, large chipped white stencil "07" and "RELAY POWER". 
+BOTTOM LEFT quadrant is a square scan of the open cream paper logbook of the last survivor. Handwritten pencil frequency log notes, clearly hand marked "107.1 FM" circled in faded red and underlined. Masking tape holds a tiny vintage faded color snapshot of a beautiful green landscape and a second old snapshot of a rail station over the notes, pressed wildflowers, very stained weathered page edges. Fill quadrant with the journal page. 
+BOTTOM RIGHT quadrant is a decaying ruined plaster wall in pale dirty warm grey with painted lower half dark teal flaking off the brick. A thick broken red arrow pointing right and rough hand-painted dripping dark letters on the wall that say "KEEP GOING". Flecks of lichen, nail holes, plaster scars and water staining.
+Each quadrant a full bleed square photograph, no spaces or decorative outlines around the four squares. Believable high fidelity real world objects with fine microdetail.
+```

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Dustfall • North Line 07</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131614;color:#fff9e9;font:12px monospace;letter-spacing:.13em;overflow:hidden;touch-action:none}
+canvas{width:100vw;height:100dvh;display:block;outline:0;cursor:grab}canvas:active{cursor:grabbing}
+#intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:end;align-items:start;padding:5vw;background:linear-gradient(transparent 46%,#090c0ebd);cursor:pointer;text-shadow:0 2px 6px #000}
+h1{font:900 clamp(40px,6vw,104px)/1 Arial,sans-serif;letter-spacing:-.055em;margin:12px 0}
+button{font:inherit;letter-spacing:inherit;background:#f4e8ce;color:#171912;border:0;padding:16px 21px;margin:17px 0;cursor:pointer}
+button:disabled{opacity:.68;cursor:progress}p{line-height:1.75;margin:0}#note{position:absolute;bottom:9vh;width:100%;text-align:center;text-shadow:1px 2px 4px #000;pointer-events:none}
+#meter{position:absolute;top:15px;right:15px;padding:8px 11px;background:#0d1416bd;font:11px monospace;letter-spacing:.045em;pointer-events:none}
+[hidden]{display:none!important}#touch{display:none}@media(pointer:coarse){#touch{display:block}#keys{display:none}}
+</style>
+<canvas id="view" tabindex="-1" aria-label="Dustfall. Drag to look around. Walk with W and S and strafe with A and D."></canvas>
+<div id="intro"><small>07 &nbsp; / &nbsp; NORTH LINE</small><h1>DUSTFALL</h1>
+<p id="objective">Follow the avenue through the dust to restore the radio beacon.</p>
+<button id="start" disabled>LOADING DISTRICT…</button>
+<p id="keys">W/S walk &nbsp; · &nbsp; A/D strafe &nbsp; · &nbsp; Drag or arrows to look &nbsp; · &nbsp; Shift hurry<br>L capture/release mouse &nbsp; · &nbsp; H high res &nbsp; · &nbsp; B low GPU &nbsp; · &nbsp; F frame rate &nbsp; · &nbsp; M sound &nbsp; · &nbsp; Esc menu<br>G inspect indirect light &nbsp; · &nbsp; V toggle dust &nbsp; · &nbsp; P freeze for photo</p>
+<p id="touch">Drag left side to walk, right side to look.</p></div>
+<output id="meter" hidden></output>
+<div id="note" role="status"></div>
+<script src="assets.js"></script><script src="models.js"></script><script src="city.js"></script><script src="ship.js"></script><script src="street.js"></script>
+<script src="ecology.js"></script><script src="ground.js"></script><script src="train.js"></script><script src="vehicles.js"></script>
+<script src="airborne.js"></script><script src="relay.js"></script><script src="rooms.js"></script><script src="towers.js"></script><script src="snag.js"></script><script src="world.js"></script><script src="shaders.js"></script><script src="atmosphere.js"></script><script src="render.js"></script><script src="game.js"></script>
+</html>
